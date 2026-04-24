@@ -1,4 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import Sidebar from './components/Sidebar';
+import TopNav from './components/TopNav';
+import Dashboard from './components/Dashboard';
 import './index.css';
 
 function App() {
@@ -50,15 +53,14 @@ function App() {
         );
 
         if (telemetryRes.status === 401) {
-           token = null; // Token expired, reset and retry next tick
+           token = null; 
            return;
         }
 
-        if (!telemetryRes.ok) throw new Error('Gagal mengambil data sensor dari ThingsBoard');
+        if (!telemetryRes.ok) throw new Error('Gagal mengambil data sensor');
         const telemetryData = await telemetryRes.json();
 
         // 3. Update State
-        // ThingsBoard returns data in format: { key: [{ts: 123, value: "..."}] }
         setData({
           temperature: telemetryData.temperature?.[0]?.value ? parseFloat(telemetryData.temperature[0].value).toFixed(1) : '--',
           humidity: telemetryData.humidity?.[0]?.value ? parseFloat(telemetryData.humidity[0].value).toFixed(1) : '--',
@@ -74,48 +76,20 @@ function App() {
       }
     };
 
-    // Initial fetch
     loginAndFetch();
-    
-    // Poll every 5 seconds
     pollInterval = setInterval(loginAndFetch, 5000);
 
     return () => clearInterval(pollInterval);
   }, []);
 
   return (
-    <div className="app-container">
-      <header className="header">
-        <h1>Lingkungan</h1>
-        <p>Pemantauan Cuaca & Potensi Banjir</p>
-        {error && <div className="error-banner">{error}</div>}
-      </header>
-
-      <main className="dashboard-grid">
-        <div className="card">
-          <h2 className="card-title">Suhu Udara</h2>
-          <div className="card-value">
-            {data.temperature} <span className="card-unit">°C</span>
-          </div>
-          <div className="card-subtitle">Titik Embun (Dew Point): {data.dew_point} °C</div>
-        </div>
-
-        <div className="card">
-          <h2 className="card-title">Kelembapan Udara</h2>
-          <div className="card-value">
-            {data.humidity} <span className="card-unit">%</span>
-          </div>
-        </div>
-
-        <div className="card">
-          <h2 className="card-title">Sensor Hujan</h2>
-          <div className="card-value" style={{ 
-              color: data.status.toLowerCase().includes('hujan') ? 'var(--accent-red)' : 'var(--accent-green)', 
-              fontSize: '40px' 
-            }}>
-            {data.status}
-          </div>
-          <div className="card-subtitle">Intensitas: {data.rain_intensity}</div>
+    <div className="app-layout">
+      <TopNav />
+      <Sidebar />
+      <main className="main-area">
+        <div className="main-content">
+          {error && <div className="global-error">{error}</div>}
+          <Dashboard data={data} />
         </div>
       </main>
     </div>
